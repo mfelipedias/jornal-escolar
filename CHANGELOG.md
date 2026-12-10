@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Imagens no README (`docs/img/`): a página inicial no computador e no celular, uma publicação, as sugestões de pauta e o quadro de pautas, todas feitas com dados fictícios.
 - Comando `screenshots` (`make screenshots`, só no desenvolvimento) que refaz essas imagens com o navegador a partir do `seed_demo`, escondendo o bloco do clima.
 - O `seed_demo` passa a criar duas fontes e oito notícias inventadas (em domínios de exemplo), já classificadas e sugeridas às pessoas fictícias, e pautas de exemplo nas quatro colunas do quadro. O `seed_demo --apagar` leva tudo junto.
+- CI publica as imagens do site e do backup no GitHub Container Registry (`ghcr.io/mfelipedias/jornal-escolar` e `-backup`) depois que lint, testes e builds passam, em push na `main` e nas tags de versão. Pull requests só testam.
 - Repositório público: licença MIT (`LICENSE`), `SECURITY.md` (como avisar sobre falhas de segurança em particular), `CONTRIBUTING.md` e selos de CI e licença no README.
 
 ### Alterado
@@ -19,6 +20,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- O teste `test_coleta_gera_sugestoes_das_noticias_novas` passou a falhar sozinho em outubro: o feed de exemplo tem data de setembro e notícia com mais de 14 dias não vira sugestão. O teste agora troca a data por uma recente antes da coleta.
 - A CI do GitHub falhava desde a v1.3.0 no teste do `check --deploy`: ele exigia o build do frontend, que só existe na imagem de produção. O teste agora cria um manifest vazio quando o build não existe.
 
 ## [1.4.0] - 2026-09-28

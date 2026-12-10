@@ -4,7 +4,9 @@ Aceite: ignorar reduz as sugestões do tópico.
 """
 
 import json
+import re
 from datetime import timedelta
+from email.utils import format_datetime
 from io import StringIO
 
 import pytest
@@ -274,7 +276,17 @@ def test_coleta_gera_sugestoes_das_noticias_novas(web, make_source, teacher, rob
     source = make_source("https://ciencia.exemplo.org/feed/")
     from .conftest import feed
 
-    web.add(source.feed_url, feed("rss_basico.xml"))
+    # O feed de exemplo tem data fixa (set/2026), e notícia com mais de 14 dias não vira
+    # sugestão: sem trocar a data por uma recente, o teste começaria a falhar sozinho com o tempo.
+    recente = format_datetime(timezone.now() - timedelta(hours=2)).encode()
+    web.add(
+        source.feed_url,
+        re.sub(
+            rb"<pubDate>.*?</pubDate>",
+            b"<pubDate>" + recente + b"</pubDate>",
+            feed("rss_basico.xml"),
+        ),
+    )
 
     result = services.fetch_source(source)
 
