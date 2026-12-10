@@ -139,7 +139,12 @@ Dados de exemplo: 5 membros da equipe (professores, um monitor, uma coordenadora
 
 ## CI
 
-GitHub Actions: `ruff`, `djlint`, `pytest` com PostgreSQL, build do frontend e build das imagens do site e do backup para amd64 e arm64 (sem push). Deploy manual (`make deploy`) no MVP.
+GitHub Actions (`.github/workflows/ci.yml`), em todo push na `main`, em pull request e nas tags `v*`:
+
+1. **Testes**, em paralelo: `ruff`, `djlint`, migrações em dia e `pytest` com PostgreSQL (job `backend`); build do frontend (`frontend`); build das imagens do site e do backup para amd64 e arm64, sem publicar (`imagem`).
+2. **Publicação** (job `publicar`), só se os três passarem (`needs`) e só em push na `main` ou em tag, nunca em pull request: as duas imagens vão para o GitHub Container Registry como `ghcr.io/mfelipedias/jornal-escolar` e `ghcr.io/mfelipedias/jornal-escolar-backup`, com as etiquetas `latest` (main), `1.4.0` e `1.4` (tag `v1.4.0`) e `sha-abc1234` (todo push). Só esse job tem permissão de escrita em pacotes.
+
+A publicação é entrega contínua, não deploy automático: o servidor continua sendo atualizado à mão com `make deploy`, que constrói a própria imagem. Usar a imagem do GHCR no servidor (trocar `build:` por `image: ghcr.io/...` no Compose) é um passo futuro.
 
 ## Atualizações
 
@@ -153,3 +158,4 @@ GitHub Actions: `ruff`, `djlint`, `pytest` com PostgreSQL, build do frontend e b
 - 2026-09-14: E39. Cache compartilhado em produção com `DatabaseCache` (seção "Cache"); `createcachetable` no entrypoint.
 - 2026-09-17: E44. Seção "Tarefas agendadas": worker do Procrastinate nos dois Compose. O `worker` deixa de ter perfil próprio e sobe sempre, porque as limpezas e os avisos diários dependem dele desde já, não só a coleta da Fase 4. O cron do host previsto para a Fase 3 não chegou a existir: os comandos continuam para rodar à mão. A limpeza passa de mensal para diária (é leve e cumpre melhor o prazo de 30 dias dos dados técnicos dos comentários).
 - 2026-09-17: E45. Tarefas `fetch_news` (a cada 30 minutos) e `fetch_news_source` (uma por fonte) na tabela de tarefas agendadas. O worker e o `web` passam a acessar a internet para ler feeds; nenhuma variável nova.
+- 2026-12-10: CI publica as imagens do site e do backup no GHCR depois dos testes (job `publicar`), em push na `main` e nas tags `v*`. O deploy no servidor continua manual.

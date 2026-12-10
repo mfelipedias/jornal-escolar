@@ -4,6 +4,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]  # make release cria a tag vX.Y.Z (docs/30)
   pull_request:
 
 concurrency:
@@ -112,3 +113,72 @@ jobs:
           push: false
           cache-from: type=gha,scope=backup
           cache-to: type=gha,mode=max,scope=backup
+
+  # Entrega contínua: só roda se os três jobs acima passarem (needs) e só num push na main ou
+  # numa tag de versão (if). Em pull request os testes rodam, mas nada é publicado.
+  publicar:
+    name: Publicar imagens no GHCR
+    needs: [backend, frontend, imagem]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Só este job pode escrever no registry; o resto do workflow fica com contents: read.
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login no GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Etiquetas: latest (main), 1.4.0 e 1.4 (tag v1.4.0) e sha-abc1234 (todo push).
+      - id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+
+      - id: meta-backup
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-backup
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+
+      # Mesmo cache do job "imagem": as camadas já foram montadas lá, aqui quase tudo é reaproveitado.
+      - name: Publicar o site
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web
+
+      - name: Publicar o backup
+        uses: docker/build-push-action@v6
+        with:
+          context: infra/backup
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-backup.outputs.tags }}
+          labels: ${{ steps.meta-backup.outputs.labels }}
+          cache-from: type=gha,scope=backup
