@@ -20,6 +20,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- O teste `test_coleta_gera_sugestoes_das_noticias_novas` passou a falhar sozinho em outubro: o feed de exemplo tem data de setembro e notícia com mais de 14 dias não vira sugestão. O teste agora troca a data por uma recente antes da coleta.
 - A CI do GitHub falhava desde a v1.3.0 no teste do `check --deploy`: ele exigia o build do frontend, que só existe na imagem de produção. O teste agora cria um manifest vazio quando o build não existe.
 
 ## [1.4.0] - 2026-09-28
